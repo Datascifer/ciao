@@ -212,4 +212,6 @@ __marimo__/
 analysis/target/
 web/node_modules/
 web/dist/
+web/public/data/libraries.json
+web/public/data/*_boundaries.geojson
 data/raw/acs_*.json

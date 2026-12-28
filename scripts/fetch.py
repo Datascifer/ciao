@@ -27,4 +27,5 @@ def socrata(host, dataset, where=None, limit=5000):
 download("nyc_libraries.json", socrata("data.cityofnewyork.us", "ji82-xba5", "factype='PUBLIC LIBRARY'"))
 download("chicago_libraries.json", socrata("data.cityofchicago.org", "x8fc-8rcq"))
 download("chicago_areas.geojson", "https://data.cityofchicago.org/resource/igwz-8jzy.geojson?$limit=100")
+download("nyc_boroughs.geojson", "https://data.cityofnewyork.us/resource/gthc-hcne.geojson?$limit=10")
 download("tracts.zip", "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2023_Gazetteer/2023_Gaz_tracts_national.zip")
