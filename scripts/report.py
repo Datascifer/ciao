@@ -1,60 +1,69 @@
-"""Write the same figures used by the dashboard to a short methods report."""
+"""Write report figures from the same results used by the dashboard."""
 
 import json
-import statistics
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 rows = json.loads((root / "data/processed/results.json").read_text())
+inputs = json.loads((root / "data/processed/input.json").read_text())
 quality = json.loads((root / "data/processed/quality.json").read_text())
+cities = ("New York City", "Chicago")
+
+
+def metrics(city, cutoff):
+    tracts = [row for row in rows if row["city"] == city]
+    near = [row for row in tracts if row["nearest_km"] <= cutoff]
+    total_population = sum(row["population"] for row in tracts)
+    near_population = sum(row["population"] for row in near)
+    return tracts, near, total_population, near_population
+
+
 lines = [
     "# Library proximity in New York City and Chicago",
     "",
     "## Finding",
     "",
-    "This exploratory analysis measures straight-line distance from each 2023 Census tract reference point to the nearest listed public library. It does not estimate walking time or resident coverage.",
+    "This exploratory analysis measures straight-line distance from each 2020 Census tract reference point to the nearest listed public library. Population is assigned to its tract reference point. The population-weighted figure is a **tract proxy**, not the share of residents who can walk to a library.",
     "",
-    "| City | Tracts | Library locations | Within 1.2 km | Median distance |",
-    "| --- | ---: | ---: | ---: | ---: |",
+    "| City | Tracts | Libraries | Tract points within 1.2 km | Population in those tracts | Share of selected population |",
+    "| --- | ---: | ---: | ---: | ---: | ---: |",
 ]
-inputs = json.loads((root / "data/processed/input.json").read_text())
-for city in ["New York City", "Chicago"]:
-    city_rows = [row for row in rows if row["city"] == city]
+for city in cities:
+    tracts, near, total, near_total = metrics(city, 1.2)
     libraries = sum(item["city"] == city for item in inputs["libraries"])
-    near = sum(row["within_1_2km"] for row in city_rows)
-    lines.append(f"| {city} | {len(city_rows):,} | {libraries} | {near:,} ({near/len(city_rows):.1%}) | {statistics.median(row['nearest_km'] for row in city_rows):.2f} km |")
+    lines.append(f"| {city} | {len(tracts):,} | {libraries} | {len(near):,} ({len(near)/len(tracts):.1%}) | {near_total:,} | {near_total/total:.1%} |")
+
 lines += [
     "",
-    "The city percentages describe tract reference points, not people. Differences between cities can reflect tract size and shape as well as library placement; they should not be read as a service ranking.",
+    "The city percentages should not be read as a service ranking. Tracts vary in size and shape, and a reference point may be far from many of its residents.",
     "",
-    "## Method",
+    "## Method and checks",
     "",
-    "New York City uses tracts in the five borough counties. Chicago uses Cook County tracts whose reference point falls within a Chicago community area. We selected NYC Facilities Database records classified as `PUBLIC LIBRARY` and Chicago Public Library branch records inside those areas. Distance is the Haversine great-circle distance. The 1.2 km threshold is a proximity marker, not a 15-minute walk estimate.",
+    "New York City uses all 2020 tracts in the five borough counties. Chicago uses Cook County tracts whose 2020 Census reference point falls inside a Chicago community area. We selected NYC Facilities Database records classified as `PUBLIC LIBRARY` and Chicago Public Library branch records inside those areas. Distances use the Haversine great-circle formula. The 1.2 km cutoff is a proximity marker, not a walking-time estimate.",
     "",
-    f"The preparation stage retained {quality['tracts']:,} tracts and {quality['libraries']} library locations; it excluded {quality['outside_chicago']} Cook County tract reference points outside Chicago community areas. Both source coordinate fields were checked for valid numeric values and plausible city bounds. No geocoding was needed.",
+    f"The pipeline retained {quality['tracts']:,} tracts and {quality['libraries']} library locations. It excluded {quality['outside_chicago']} Cook County tract points outside Chicago community areas. All retained tracts matched a 2020 Census population record; {quality['zero_population_tracts']} have zero population. No geocoding was needed.",
     "",
-]
-lines += [
+    f"The NYC tract populations sum to {metrics('New York City', 1.2)[2]:,}, the 2020 Census city total of 8,804,190. Chicago's selected tracts sum to {metrics('Chicago', 1.2)[2]:,}, which is {2_746_388 - metrics('Chicago', 1.2)[2]:,} below the 2020 Census city total of 2,746,388. This net difference does not rule out offsetting boundary misclassification.",
+    "",
     "## Threshold sensitivity",
     "",
-    "| City | Within 0.6 km | Within 1.2 km | Within 2.0 km |",
+    "| City | Cutoff | Tract-point share | Population in qualifying tracts |",
     "| --- | ---: | ---: | ---: |",
 ]
-for city in ["New York City", "Chicago"]:
-    distances = [row["nearest_km"] for row in rows if row["city"] == city]
-    shares = [f"{sum(distance <= limit for distance in distances) / len(distances):.1%}" for limit in (0.6, 1.2, 2.0)]
-    lines.append(f"| {city} | {' | '.join(shares)} |")
+for city in cities:
+    for cutoff in (0.6, 1.2, 2.0):
+        tracts, near, total, near_total = metrics(city, cutoff)
+        lines.append(f"| {city} | {cutoff:.1f} km | {len(near)/len(tracts):.1%} | {near_total/total:.1%} |")
+
 lines += [
     "",
-    "The threshold changes the reported share substantially. The ranking of individual tracts may also be affected by reference-point placement; it is not used to infer service need.",
+    "The threshold changes both measures substantially. In population mode, the dashboard lists the most populous tracts beyond the selected cutoff; in tract mode, it lists the farthest reference points. These are descriptive rankings, not estimates of unmet need.",
     "",
-]
-lines += [
     "## Limitations and next step",
     "",
-    "Tract reference points do not locate residents, and some tracts may have few or no residents. Straight-line paths cross barriers and ignore street layout. City library inventories may differ in update date and inclusion rules. The next defensible access measure needs an archived walking network and population locations, followed by route checks and sensitivity analysis. Until then, the results are descriptive proximity indicators only.",
+    "A tract reference point does not locate individual residents. Straight-line distance crosses barriers and ignores the walking network. The library inventories may differ in update date and inclusion rules. A resident-access study needs finer population locations and an archived routable walking network, followed by route checks and sensitivity analysis.",
     "",
-    "See `data/SOURCES.md` for source URLs, terms, and snapshot checksums.",
+    "See `data/SOURCES.md` for source URLs, terms, snapshot checksums, and the population extract method.",
     "",
 ]
 report = "\n".join(lines)

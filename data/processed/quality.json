@@ -1,5 +1,7 @@
 {
   "outside_chicago": 540,
+  "unmatched_population": 0,
+  "zero_population_tracts": 36,
   "tracts": 3119,
   "libraries": 308
 }

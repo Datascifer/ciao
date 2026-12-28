@@ -2,32 +2,38 @@
 
 ## Finding
 
-This exploratory analysis measures straight-line distance from each 2023 Census tract reference point to the nearest listed public library. It does not estimate walking time or resident coverage.
+This exploratory analysis measures straight-line distance from each 2020 Census tract reference point to the nearest listed public library. Population is assigned to its tract reference point. The population-weighted figure is a **tract proxy**, not the share of residents who can walk to a library.
 
-| City | Tracts | Library locations | Within 1.2 km | Median distance |
-| --- | ---: | ---: | ---: | ---: |
-| New York City | 2,327 | 226 | 2,116 (90.9%) | 0.65 km |
-| Chicago | 792 | 82 | 540 (68.2%) | 0.96 km |
+| City | Tracts | Libraries | Tract points within 1.2 km | Population in those tracts | Share of selected population |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| New York City | 2,327 | 226 | 2,115 (90.9%) | 8,202,035 | 93.2% |
+| Chicago | 792 | 82 | 540 (68.2%) | 1,877,993 | 68.4% |
 
-The city percentages describe tract reference points, not people. Differences between cities can reflect tract size and shape as well as library placement; they should not be read as a service ranking.
+The city percentages should not be read as a service ranking. Tracts vary in size and shape, and a reference point may be far from many of its residents.
 
-## Method
+## Method and checks
 
-New York City uses tracts in the five borough counties. Chicago uses Cook County tracts whose reference point falls within a Chicago community area. We selected NYC Facilities Database records classified as `PUBLIC LIBRARY` and Chicago Public Library branch records inside those areas. Distance is the Haversine great-circle distance. The 1.2 km threshold is a proximity marker, not a 15-minute walk estimate.
+New York City uses all 2020 tracts in the five borough counties. Chicago uses Cook County tracts whose 2020 Census reference point falls inside a Chicago community area. We selected NYC Facilities Database records classified as `PUBLIC LIBRARY` and Chicago Public Library branch records inside those areas. Distances use the Haversine great-circle formula. The 1.2 km cutoff is a proximity marker, not a walking-time estimate.
 
-The preparation stage retained 3,119 tracts and 308 library locations; it excluded 540 Cook County tract reference points outside Chicago community areas. Both source coordinate fields were checked for valid numeric values and plausible city bounds. No geocoding was needed.
+The pipeline retained 3,119 tracts and 308 library locations. It excluded 540 Cook County tract points outside Chicago community areas. All retained tracts matched a 2020 Census population record; 36 have zero population. No geocoding was needed.
+
+The NYC tract populations sum to 8,804,190, the 2020 Census city total of 8,804,190. Chicago's selected tracts sum to 2,745,830, which is 558 below the 2020 Census city total of 2,746,388. This net difference does not rule out offsetting boundary misclassification.
 
 ## Threshold sensitivity
 
-| City | Within 0.6 km | Within 1.2 km | Within 2.0 km |
+| City | Cutoff | Tract-point share | Population in qualifying tracts |
 | --- | ---: | ---: | ---: |
-| New York City | 43.1% | 90.9% | 98.4% |
-| Chicago | 22.2% | 68.2% | 96.7% |
+| New York City | 0.6 km | 43.1% | 47.8% |
+| New York City | 1.2 km | 90.9% | 93.2% |
+| New York City | 2.0 km | 98.4% | 98.9% |
+| Chicago | 0.6 km | 22.2% | 22.7% |
+| Chicago | 1.2 km | 68.2% | 68.4% |
+| Chicago | 2.0 km | 96.7% | 97.2% |
 
-The threshold changes the reported share substantially. The ranking of individual tracts may also be affected by reference-point placement; it is not used to infer service need.
+The threshold changes both measures substantially. In population mode, the dashboard lists the most populous tracts beyond the selected cutoff; in tract mode, it lists the farthest reference points. These are descriptive rankings, not estimates of unmet need.
 
 ## Limitations and next step
 
-Tract reference points do not locate residents, and some tracts may have few or no residents. Straight-line paths cross barriers and ignore street layout. City library inventories may differ in update date and inclusion rules. The next defensible access measure needs an archived walking network and population locations, followed by route checks and sensitivity analysis. Until then, the results are descriptive proximity indicators only.
+A tract reference point does not locate individual residents. Straight-line distance crosses barriers and ignores the walking network. The library inventories may differ in update date and inclusion rules. A resident-access study needs finer population locations and an archived routable walking network, followed by route checks and sensitivity analysis.
 
-See `data/SOURCES.md` for source URLs, terms, and snapshot checksums.
+See `data/SOURCES.md` for source URLs, terms, snapshot checksums, and the population extract method.
