@@ -2,3 +2,4 @@
 b01d90b8f4a4dacc503c7751fb79ccf691c73848cdb58cedc38a35489c77e40f  data/raw/chicago_libraries.json
 3468ac30bd813fa17d755b12a911a43c44f251465604bbe8e1ca1b1b540dca66  data/raw/chicago_areas.geojson
 d97f27a434fb9f7b9994ec15ea5bbe41f7b7f4c2aabb3dfe437448bf4e1bc93c  data/raw/tracts.zip
+be770a4463b68c2bacc0b0443380fe77936be0fb9c1835b5e9de53ff21effc34  data/raw/nyc_boroughs.geojson

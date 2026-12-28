@@ -10,6 +10,7 @@ cargo run --quiet --manifest-path analysis/Cargo.toml -- data/processed/input.js
 python3 scripts/report.py
 mkdir -p web/public/data
 cp data/processed/results.json web/public/data/results.json
+python3 scripts/map_data.py
 cd web
 npm ci
 npm run build

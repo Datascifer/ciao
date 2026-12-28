@@ -1,6 +1,6 @@
 # Ciao
 
-An open-data dashboard of **public library proximity** in New York City and Chicago. It compares the straight-line distance from each 2023 US Census tract reference point to its nearest listed public library.
+An open-data dashboard of **public library proximity** in New York City and Chicago. It compares the straight-line distance from each 2023 US Census tract reference point to its nearest listed public library. The map shows city boundaries, tract reference points, and library locations; readers can choose a 0.6, 1.2, or 2.0 km cutoff.
 
 **Current result:** 90.9% of NYC tract reference points and 68.2% of Chicago tract reference points are within 1.2 km of a listed library. These are shares of tracts, **not residents**. Distance is not walking time. Read [the report](REPORT.md) before interpreting the comparison.
 
