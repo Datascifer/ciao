@@ -29,12 +29,14 @@ def inside(point, geometry):
 
 
 areas = json.loads((RAW / "chicago_areas.geojson").read_text())["features"]
-with zipfile.ZipFile(RAW / "tracts.zip") as archive:
+with zipfile.ZipFile(RAW / "tracts_2020.zip") as archive:
     gazetteer = [{key.strip(): value.strip() for key, value in row.items()} for row in csv.DictReader(io.TextIOWrapper(archive.open(archive.namelist()[0])), delimiter="\t")]
 centers = {row["GEOID"]: [float(row["INTPTLONG"]), float(row["INTPTLAT"])] for row in gazetteer}
+with (RAW / "tract_population_2020.csv").open() as source:
+    population = {row["geoid"]: int(row["population"]) for row in csv.DictReader(source)}
 
 tracts = []
-quality = {"outside_chicago": 0}
+quality = {"outside_chicago": 0, "unmatched_population": 0, "zero_population_tracts": 0}
 for geoid, point in centers.items():
     city = "New York City" if geoid[:5] in {"36005", "36047", "36061", "36081", "36085"} else "Chicago" if geoid[:5] == "17031" else None
     if not city:
@@ -42,7 +44,11 @@ for geoid, point in centers.items():
     if city == "Chicago" and not any(inside(point, area["geometry"]) for area in areas):
         quality["outside_chicago"] += 1
         continue
-    tracts.append({"id": geoid, "name": f"Tract {geoid[5:]}", "city": city, "point": point})
+    if geoid not in population:
+        quality["unmatched_population"] += 1
+        continue
+    quality["zero_population_tracts"] += population[geoid] == 0
+    tracts.append({"id": geoid, "name": f"Tract {geoid[5:]}", "city": city, "point": point, "population": population[geoid]})
 
 libraries = []
 for row in json.loads((RAW / "nyc_libraries.json").read_text()):
@@ -65,6 +71,7 @@ for row in json.loads((RAW / "chicago_libraries.json").read_text()):
 assert tracts and libraries
 assert len({item["id"] for item in tracts}) == len(tracts)
 assert len({item["id"] for item in libraries}) == len(libraries)
+assert quality["unmatched_population"] == 0
 (OUT / "input.json").write_text(json.dumps({"tracts": tracts, "libraries": libraries}, separators=(",", ":")))
 (OUT / "quality.json").write_text(json.dumps({**quality, "tracts": len(tracts), "libraries": len(libraries)}, indent=2) + "\n")
 print((OUT / "quality.json").read_text())

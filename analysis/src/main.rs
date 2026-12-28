@@ -13,6 +13,7 @@ struct Tract {
     name: String,
     city: String,
     point: [f64; 2],
+    population: u64,
 }
 
 #[derive(Deserialize)]
@@ -28,9 +29,9 @@ struct ResultRow {
     name: String,
     city: String,
     point: [f64; 2],
+    population: u64,
     nearest_km: f64,
     nearest_library: String,
-    within_1_2km: bool,
 }
 
 fn km(a: [f64; 2], b: [f64; 2]) -> f64 {
@@ -52,8 +53,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .min_by(|a, b| a.0.total_cmp(&b.0)).expect("each city needs libraries");
         ResultRow {
             id: tract.id, name: tract.name, city: tract.city, point: tract.point,
+            population: tract.population,
             nearest_km: distance,
-            nearest_library: library.name.clone(), within_1_2km: distance <= 1.2,
+            nearest_library: library.name.clone(),
         }
     }).collect();
     fs::write(&args[2], serde_json::to_string(&rows)?)?;
