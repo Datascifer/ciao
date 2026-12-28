@@ -205,3 +205,11 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+# Local toolchains and generated build files
+.rustup/
+.cargo/
+.npm/
+analysis/target/
+web/node_modules/
+web/dist/
+data/raw/acs_*.json
