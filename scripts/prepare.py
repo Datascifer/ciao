@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import math
 import zipfile
 from pathlib import Path
 
@@ -36,7 +37,7 @@ with (RAW / "tract_population_2020.csv").open() as source:
     population = {row["geoid"]: int(row["population"]) for row in csv.DictReader(source)}
 
 tracts = []
-quality = {"outside_chicago": 0, "unmatched_population": 0, "zero_population_tracts": 0}
+quality = {"outside_chicago": 0, "unmatched_population": 0, "zero_population_tracts": 0, "zero_population_blocks": 0}
 for geoid, point in centers.items():
     city = "New York City" if geoid[:5] in {"36005", "36047", "36061", "36081", "36085"} else "Chicago" if geoid[:5] == "17031" else None
     if not city:
@@ -49,6 +50,23 @@ for geoid, point in centers.items():
         continue
     quality["zero_population_tracts"] += population[geoid] == 0
     tracts.append({"id": geoid, "name": f"Tract {geoid[5:]}", "city": city, "point": point, "population": population[geoid]})
+
+blocks = []
+seen_blocks = set()
+with (RAW / "block_population_2020.csv").open() as source:
+    for row in csv.DictReader(source):
+        assert row["geoid"] not in seen_blocks
+        seen_blocks.add(row["geoid"])
+        people = int(row["population"])
+        if people == 0:
+            quality["zero_population_blocks"] += 1
+            continue
+        city = "New York City" if row["geoid"].startswith("36") else "Chicago"
+        point = [float(row["longitude"]), float(row["latitude"])]
+        assert all(math.isfinite(value) for value in point)
+        west, south, east, north = (-75, 40, -73, 41.5) if city == "New York City" else (-88.2, 41.5, -87.3, 42.2)
+        assert west < point[0] < east and south < point[1] < north
+        blocks.append({"tract_id": row["geoid"][:11], "city": city, "point": point, "population": people})
 
 libraries = []
 for row in json.loads((RAW / "nyc_libraries.json").read_text()):
@@ -72,6 +90,8 @@ assert tracts and libraries
 assert len({item["id"] for item in tracts}) == len(tracts)
 assert len({item["id"] for item in libraries}) == len(libraries)
 assert quality["unmatched_population"] == 0
-(OUT / "input.json").write_text(json.dumps({"tracts": tracts, "libraries": libraries}, separators=(",", ":")))
-(OUT / "quality.json").write_text(json.dumps({**quality, "tracts": len(tracts), "libraries": len(libraries)}, indent=2) + "\n")
+assert sum(block["population"] for block in blocks if block["city"] == "New York City") == 8_804_190
+assert sum(block["population"] for block in blocks if block["city"] == "Chicago") == 2_746_388
+(OUT / "input.json").write_text(json.dumps({"tracts": tracts, "libraries": libraries, "blocks": blocks}, separators=(",", ":")))
+(OUT / "quality.json").write_text(json.dumps({**quality, "tracts": len(tracts), "libraries": len(libraries), "populated_blocks": len(blocks)}, indent=2) + "\n")
 print((OUT / "quality.json").read_text())

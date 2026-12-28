@@ -2,6 +2,8 @@
   "outside_chicago": 540,
   "unmatched_population": 0,
   "zero_population_tracts": 36,
+  "zero_population_blocks": 12291,
   "tracts": 3119,
-  "libraries": 308
+  "libraries": 308,
+  "populated_blocks": 64497
 }

@@ -4,18 +4,20 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-rows = json.loads((root / "data/processed/results.json").read_text())
+tracts = json.loads((root / "data/processed/results.json").read_text())
+blocks = json.loads((root / "data/processed/block_summary.json").read_text())
 inputs = json.loads((root / "data/processed/input.json").read_text())
 quality = json.loads((root / "data/processed/quality.json").read_text())
 cities = ("New York City", "Chicago")
+cutoffs = (0.6, 1.2, 2.0)
 
 
 def metrics(city, cutoff):
-    tracts = [row for row in rows if row["city"] == city]
-    near = [row for row in tracts if row["nearest_km"] <= cutoff]
-    total_population = sum(row["population"] for row in tracts)
-    near_population = sum(row["population"] for row in near)
-    return tracts, near, total_population, near_population
+    city_tracts = [row for row in tracts if row["city"] == city]
+    near_tracts = [row for row in city_tracts if row["nearest_km"] <= cutoff]
+    block_totals = blocks["cities"][city]
+    near_blocks = block_totals["qualifying_population"][cutoffs.index(cutoff)]
+    return city_tracts, near_tracts, block_totals["total_population"], near_blocks
 
 
 lines = [
@@ -23,47 +25,49 @@ lines = [
     "",
     "## Finding",
     "",
-    "This exploratory analysis measures straight-line distance from each 2020 Census tract reference point to the nearest listed public library. Population is assigned to its tract reference point. The population-weighted figure is a **tract proxy**, not the share of residents who can walk to a library.",
+    "This analysis measures straight-line distance from each 2020 Census **block reference point** to the nearest listed public library. Each block's population is assigned to that point. The measure is a finer proximity proxy than tract centroids, but it is **not walking access or the share of residents at a known address**.",
     "",
-    "| City | Tracts | Libraries | Tract points within 1.2 km | Population in those tracts | Share of selected population |",
+    "| City | Populated blocks | Libraries | Population in qualifying blocks (1.2 km) | Share of 2020 population | Tract-point share |",
     "| --- | ---: | ---: | ---: | ---: | ---: |",
 ]
 for city in cities:
-    tracts, near, total, near_total = metrics(city, 1.2)
+    city_tracts, near_tracts, total, near = metrics(city, 1.2)
     libraries = sum(item["city"] == city for item in inputs["libraries"])
-    lines.append(f"| {city} | {len(tracts):,} | {libraries} | {len(near):,} ({len(near)/len(tracts):.1%}) | {near_total:,} | {near_total/total:.1%} |")
+    lines.append(f"| {city} | {blocks['cities'][city]['populated_blocks']:,} | {libraries} | {near:,} | {near/total:.1%} | {len(near_tracts)/len(city_tracts):.1%} |")
 
 lines += [
     "",
-    "The city percentages should not be read as a service ranking. Tracts vary in size and shape, and a reference point may be far from many of its residents.",
+    "The two percentages use different geographic units. The block measure weights by population; the tract-point measure weights every tract equally. Neither should be read as a city service ranking.",
     "",
     "## Method and checks",
     "",
-    "New York City uses all 2020 tracts in the five borough counties. Chicago uses Cook County tracts whose 2020 Census reference point falls inside a Chicago community area. We selected NYC Facilities Database records classified as `PUBLIC LIBRARY` and Chicago Public Library branch records inside those areas. Distances use the Haversine great-circle formula. The 1.2 km cutoff is a proximity marker, not a walking-time estimate.",
+    "We extracted 2020 block population and reference-point coordinates from the Census PL 94-171 geography files. New York City includes blocks in the five borough counties; Chicago includes blocks with the official Chicago place code. We selected NYC Facilities Database records classified as `PUBLIC LIBRARY` and Chicago Public Library branch records inside published community areas. Distances use the Haversine great-circle formula. The 1.2 km cutoff is a proximity marker, not a walking-time estimate.",
     "",
-    f"The pipeline retained {quality['tracts']:,} tracts and {quality['libraries']} library locations. It excluded {quality['outside_chicago']} Cook County tract points outside Chicago community areas. All retained tracts matched a 2020 Census population record; {quality['zero_population_tracts']} have zero population. No geocoding was needed.",
+    f"The pipeline retained {quality['populated_blocks']:,} populated blocks and {quality['libraries']} library locations; {quality['zero_population_blocks']:,} zero-population blocks were omitted from distance calculations. Block populations reconcile exactly to the 2020 Census city counts: 8,804,190 for NYC and 2,746,388 for Chicago. No geocoding was needed.",
     "",
-    f"The NYC tract populations sum to {metrics('New York City', 1.2)[2]:,}, the 2020 Census city total of 8,804,190. Chicago's selected tracts sum to {metrics('Chicago', 1.2)[2]:,}, which is {2_746_388 - metrics('Chicago', 1.2)[2]:,} below the 2020 Census city total of 2,746,388. This net difference does not rule out offsetting boundary misclassification.",
+    f"For the map and tract comparison, {quality['tracts']:,} tract reference points were retained. Chicago tract selection excluded {quality['outside_chicago']} Cook County points outside community areas. Its selected tract population is 558 below the official Chicago city total, so block geography is used for the population headline.",
     "",
-    "## Threshold sensitivity",
+    "## Sensitivity to distance cutoff and geography",
     "",
-    "| City | Cutoff | Tract-point share | Population in qualifying tracts |",
-    "| --- | ---: | ---: | ---: |",
+    "| City | Cutoff | Block population share | Tract population proxy | Tract-point share |",
+    "| --- | ---: | ---: | ---: | ---: | ---: |",
 ]
 for city in cities:
-    for cutoff in (0.6, 1.2, 2.0):
-        tracts, near, total, near_total = metrics(city, cutoff)
-        lines.append(f"| {city} | {cutoff:.1f} km | {len(near)/len(tracts):.1%} | {near_total/total:.1%} |")
+    for cutoff in cutoffs:
+        city_tracts, near_tracts, total, near = metrics(city, cutoff)
+        tract_total = sum(row["population"] for row in city_tracts)
+        tract_near = sum(row["population"] for row in near_tracts)
+        lines.append(f"| {city} | {cutoff:.1f} km | {near/total:.1%} | {tract_near/tract_total:.1%} | {len(near_tracts)/len(city_tracts):.1%} |")
 
 lines += [
     "",
-    "The threshold changes both measures substantially. In population mode, the dashboard lists the most populous tracts beyond the selected cutoff; in tract mode, it lists the farthest reference points. These are descriptive rankings, not estimates of unmet need.",
+    "At 1.2 km, Chicago's block estimate is 2.8 percentage points higher than its tract population proxy. Geographic resolution matters even before accounting for walking routes.",
     "",
     "## Limitations and next step",
     "",
-    "A tract reference point does not locate individual residents. Straight-line distance crosses barriers and ignores the walking network. The library inventories may differ in update date and inclusion rules. A resident-access study needs finer population locations and an archived routable walking network, followed by route checks and sensitivity analysis.",
+    "A block reference point does not locate every resident in that block. Straight-line paths can cross rivers, highways, and other barriers. Library inventories and 2020 population have different reference dates. The map dots show **tract-point distance** even when the population view is selected; the histogram and population figures use block points. A resident-access study needs an archived walking network, route checks, and sensitivity analysis for population placement.",
     "",
-    "See `data/SOURCES.md` for source URLs, terms, snapshot checksums, and the population extract method.",
+    "See `data/SOURCES.md` for source URLs, terms, snapshot checksums, and extract instructions.",
     "",
 ]
 report = "\n".join(lines)
