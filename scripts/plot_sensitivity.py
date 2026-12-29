@@ -9,6 +9,7 @@ os.environ.setdefault("MPLCONFIGDIR", str(root / ".mplconfig"))
 os.environ.setdefault("XDG_CACHE_HOME", str(root / ".cache"))
 import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
+plt.rcParams["svg.hashsalt"] = "ciao"
 
 blocks = json.loads((root / "data/processed/block_summary.json").read_text())["cities"]
 tracts = json.loads((root / "data/processed/results.json").read_text())
@@ -35,4 +36,6 @@ fig.suptitle("Library proximity depends on cutoff and geographic unit", fontsize
 target = root / "docs/figures"
 target.mkdir(parents=True, exist_ok=True)
 fig.savefig(target / "sensitivity.png", dpi=180, facecolor="white")
-fig.savefig(target / "sensitivity.svg", facecolor="white")
+svg = target / "sensitivity.svg"
+fig.savefig(svg, facecolor="white", metadata={"Date": None})
+svg.write_text("\n".join(line.rstrip() for line in svg.read_text().splitlines()) + "\n")
