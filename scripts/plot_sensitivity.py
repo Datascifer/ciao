@@ -14,7 +14,8 @@ plt.rcParams["svg.hashsalt"] = "ciao"
 blocks = json.loads((root / "data/processed/block_summary.json").read_text())["cities"]
 tracts = json.loads((root / "data/processed/results.json").read_text())
 cutoffs = (0.6, 1.2, 2.0)
-colors = {"New York City": "#137d77", "Chicago": "#c5724e"}
+colors = {"New York City": "#0072b2", "Chicago": "#d55e00"}
+label_colors = {"New York City": "#005885", "Chicago": "#9b4200"}
 
 fig, axes = plt.subplots(1, 2, figsize=(10.8, 4.4), sharey=True, layout="constrained")
 for ax, city in zip(axes, colors, strict=True):
@@ -29,7 +30,7 @@ for ax, city in zip(axes, colors, strict=True):
     ax.yaxis.set_major_formatter(PercentFormatter(1))
     ax.grid(axis="y", alpha=0.18)
     ax.spines[["top", "right"]].set_visible(False)
-    ax.annotate(f"{block_share[1]:.1%}", (1.2, block_share[1]), xytext=(9, 9), textcoords="offset points", color=colors[city], weight="bold")
+    ax.annotate(f"{block_share[1]:.1%}", (1.2, block_share[1]), xytext=(9, 9), textcoords="offset points", color=label_colors[city], weight="bold")
 axes[0].set_ylabel("Share meeting cutoff")
 axes[1].legend(frameon=False, loc="lower right")
 fig.suptitle("Library proximity depends on cutoff and geographic unit", fontsize=15, weight="bold")

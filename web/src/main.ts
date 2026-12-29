@@ -62,12 +62,12 @@ load().then(layers => {
     map.selectAll('*').remove();
     const projection = d3.geoMercator().fitExtent([[24,24],[696,470]], boundaries);
     const path = d3.geoPath(projection);
-    map.selectAll('path').data(boundaries.features).join('path').attr('d',feature=>path(feature)??'').attr('fill','#e5eee9').attr('stroke','#aec8c2').attr('stroke-width',.8);
-    const color = d3.scaleThreshold<number,string>().domain([0.6,1.2,2,3]).range(['#0f766e','#57a796','#e3ae63','#c86c4c','#9b3d42']);
-    map.selectAll('circle.tract').data(data).join('circle').attr('class','tract').attr('cx',row=>projection(row.point)?.[0]??0).attr('cy',row=>projection(row.point)?.[1]??0).attr('r',3.1).attr('fill',row=>color(row.nearest_km)).attr('opacity',.85).append('title').text(row=>`${row.name}: ${row.nearest_km.toFixed(2)} km to ${row.nearest_library}`);
+    map.selectAll('path').data(boundaries.features).join('path').attr('d',feature=>path(feature)??'').attr('fill','#e6ecea').attr('stroke','#b4c3c1').attr('stroke-width',.8);
+    const color = d3.scaleThreshold<number,string>().domain([0.6,1.2,2]).range(['#0072b2','#56b4e9','#e69f00','#d55e00']);
+    map.selectAll('circle.tract').data(data).join('circle').attr('class','tract').attr('cx',row=>projection(row.point)?.[0]??0).attr('cy',row=>projection(row.point)?.[1]??0).attr('r',3.1).attr('fill',row=>color(row.nearest_km)).attr('stroke','#fff').attr('stroke-width',.35).attr('opacity',.92).append('title').text(row=>`${row.name}: ${row.nearest_km.toFixed(2)} km to ${row.nearest_library}`);
     map.selectAll('rect.library').data(libraries).join('rect').attr('class','library').attr('x',library=>(projection(library.point)?.[0]??0)-3.5).attr('y',library=>(projection(library.point)?.[1]??0)-3.5).attr('width',7).attr('height',7).attr('fill','#fff').attr('stroke','#20313d').attr('stroke-width',1.4).append('title').text(library=>library.name);
     const legend = map.append('g').attr('transform','translate(28,507)');
-    ['≤0.6','≤1.2','≤2','≤3','>3 km'].forEach((label,i)=>{legend.append('circle').attr('cx',i*90).attr('r',5).attr('fill',color.range()[i]);legend.append('text').attr('x',i*90+10).attr('y',4).text(label);});
+    ['≤0.6','≤1.2','≤2.0','>2.0 km'].forEach((label,i)=>{legend.append('circle').attr('cx',i*105).attr('r',5).attr('fill',color.range()[i]);legend.append('text').attr('x',i*105+10).attr('y',4).text(label);});
     legend.append('rect').attr('x',480).attr('y',-5).attr('width',10).attr('height',10).attr('fill','#fff').attr('stroke','#20313d');
     legend.append('text').attr('x',496).attr('y',4).text('Library');
 
@@ -79,10 +79,10 @@ load().then(layers => {
       : d3.bin<Row,number>().value(row=>row.nearest_km).domain([0,cap]).thresholds(d3.range(0,cap+.5,.5))(data).map(bin=>({x0:bin.x0??0,x1:bin.x1??0,value:bin.length}));
     const x = d3.scaleLinear().domain([0,cap]).range([58,692]);
     const y = d3.scaleLinear().domain([0,d3.max(bins,bin=>bin.value)??1]).nice().range([476,30]);
-    hist.selectAll('rect').data(bins).join('rect').attr('x',bin=>x(bin.x0)+1).attr('y',bin=>y(bin.value)).attr('width',bin=>Math.max(0,x(bin.x1)-x(bin.x0)-2)).attr('height',bin=>476-y(bin.value)).attr('fill','#6e9b91');
+    hist.selectAll('rect').data(bins).join('rect').attr('x',bin=>x(bin.x0)+1).attr('y',bin=>y(bin.value)).attr('width',bin=>Math.max(0,x(bin.x1)-x(bin.x0)-2)).attr('height',bin=>476-y(bin.value)).attr('fill','#0072b2').attr('opacity',.82);
     hist.append('g').attr('transform','translate(0,476)').call(d3.axisBottom(x).ticks(6).tickFormat(value=>`${value} km`));
     hist.append('g').attr('transform','translate(58,0)').call(d3.axisLeft(y).ticks(5).tickFormat(value=>measure === 'population' ? d3.format('~s')(Number(value)) : d3.format(',')(Number(value))));
-    hist.append('line').attr('x1',x(threshold)).attr('x2',x(threshold)).attr('y1',30).attr('y2',476).attr('stroke','#263442').attr('stroke-dasharray','5 4');
+    hist.append('line').attr('x1',x(threshold)).attr('x2',x(threshold)).attr('y1',30).attr('y2',476).attr('stroke','#d55e00').attr('stroke-width',2).attr('stroke-dasharray','5 4');
     hist.append('text').attr('x',x(threshold)+8).attr('y',42).text(`${threshold.toFixed(1)} km`);
 
     if (measure === 'population') {
