@@ -22,6 +22,8 @@ The dashboard is served at `http://localhost:5173`. The build reads archived inp
 
 The figure compares the share of city population assigned to qualifying block points with the share of qualifying tract points. These are straight-line measures, not walking access. See the [NYC dashboard snapshot](docs/figures/nyc-dashboard.png), [Chicago dashboard snapshot](docs/figures/chicago-dashboard.png), or [vector figure](docs/figures/sensitivity.svg).
 
+The dashboard uses labeled distance bands in the Okabe–Ito blue, sky blue, orange, and vermilion palette. The city comparison uses blue and vermilion; neutral boundaries and direct labels keep the measures legible without a continuous heat surface.
+
 Regenerate the figure with `python3 scripts/plot_sensitivity.py` (Matplotlib). With the dashboard running, regenerate both screenshots with `python3 scripts/capture_dashboard.py http://localhost:5173/` (Playwright and Chromium).
 
 ## Layout
