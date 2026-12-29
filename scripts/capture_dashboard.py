@@ -14,6 +14,8 @@ with sync_playwright() as playwright:
     page.goto(url, wait_until="domcontentloaded")
     page.locator("rect.library").first.wait_for()
     page.screenshot(path=target / "nyc-dashboard.png", full_page=True)
+    page.locator(".gap").screenshot(path=target / "nyc-gap-map.png")
     page.get_by_role("button", name="Chicago").click()
     page.screenshot(path=target / "chicago-dashboard.png", full_page=True)
+    page.locator(".gap").screenshot(path=target / "chicago-gap-map.png")
     browser.close()

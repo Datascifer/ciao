@@ -46,6 +46,7 @@ lines += [
     f"The pipeline retained {quality['populated_blocks']:,} populated blocks and {quality['libraries']} library locations; {quality['zero_population_blocks']:,} zero-population blocks were omitted from distance calculations. Block populations reconcile exactly to the 2020 Census city counts: 8,804,190 for NYC and 2,746,388 for Chicago. No geocoding was needed.",
     "",
     f"For the map and tract comparison, {quality['tracts']:,} tract reference points were retained. Chicago tract selection excluded {quality['outside_chicago']} Cook County points outside community areas. Its selected tract population is 558 below the official Chicago city total, so block geography is used for the population headline.",
+    "The population gap map sums residents in blocks beyond each cutoff into 0.01° longitude-by-latitude cells. Symbols sit at cell centers and their area scales with the summed population; they do not show residence locations. Grid totals reconcile to the citywide farther population counts.",
     "",
     "## Sensitivity to distance cutoff and geography",
     "",
