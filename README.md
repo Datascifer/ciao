@@ -18,7 +18,7 @@ npm run dev
 
 The dashboard is served at `http://localhost:5173`. The build reads archived inputs from `data/raw`, checks IDs and coordinates, calculates Haversine distances in Rust, writes the report, and builds the TypeScript/D3 app. `scripts/fetch.py` downloads only missing source snapshots. To refresh a snapshot, remove its local file deliberately and rerun the build; update [source checksums](data/SOURCES.md) and review the source terms first.
 
-The static dashboard is deployed to [GitHub Pages](https://datascifer.github.io/ciao/) from `main`. The workflow builds from the archived processed results and regenerates the map layers; it does not refresh upstream data.
+GitHub Pages is ready for deployment from `main`. In the repository's **Settings → Pages**, select **GitHub Actions** as the source; the workflow will then publish the dashboard at `https://datascifer.github.io/ciao/`. It builds from archived processed results and regenerates map layers without refreshing upstream data.
 
 For an independent aggregate check, install NumPy and SciPy and run `python3 scripts/verify.py` after the build. It recomputes nearest libraries with a spherical spatial tree and checks both cities' totals, cutoffs, and histograms against the Rust results.
 
