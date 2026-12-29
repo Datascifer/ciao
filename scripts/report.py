@@ -41,7 +41,7 @@ lines += [
     "",
     "## Method and checks",
     "",
-    "We extracted 2020 block population and reference-point coordinates from the Census PL 94-171 geography files. New York City includes blocks in the five borough counties; Chicago includes blocks with the official Chicago place code. We selected NYC Facilities Database records classified as `PUBLIC LIBRARY` and Chicago Public Library branch records inside published community areas. Distances use the Haversine great-circle formula. The 1.2 km cutoff is a proximity marker, not a walking-time estimate.",
+    "We extracted 2020 block population and reference-point coordinates from the Census PL 94-171 geography files. New York City includes blocks in the five borough counties; Chicago includes blocks with the official Chicago place code. We selected NYC Facilities Database records classified as `PUBLIC LIBRARY` and Chicago Public Library branch records inside published community areas. Three NYC learning-center records share coordinates with a library and were counted once per location. Distances use the Haversine great-circle formula. The 1.2 km cutoff is a proximity marker, not a walking-time estimate.",
     "",
     f"The pipeline retained {quality['populated_blocks']:,} populated blocks and {quality['libraries']} library locations; {quality['zero_population_blocks']:,} zero-population blocks were omitted from distance calculations. Block populations reconcile exactly to the 2020 Census city counts: 8,804,190 for NYC and 2,746,388 for Chicago. No geocoding was needed.",
     "",
@@ -67,7 +67,7 @@ lines += [
     "",
     "A block reference point does not locate every resident in that block. Straight-line paths can cross rivers, highways, and other barriers. Library inventories and 2020 population have different reference dates. The map dots show **tract-point distance** even when the population view is selected; the histogram and population figures use block points. A resident-access study needs an archived walking network, route checks, and sensitivity analysis for population placement.",
     "",
-    "See `data/SOURCES.md` for source URLs, terms, snapshot checksums, and extract instructions.",
+    "See `data/SOURCES.md` for source URLs, terms, snapshot checksums, and extract instructions. Chicago source metadata does not link to a reuse license; confirm redistribution rights before releasing the archived inputs.",
     "",
 ]
 report = "\n".join(lines)

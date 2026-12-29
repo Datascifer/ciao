@@ -86,6 +86,13 @@ for row in json.loads((RAW / "chicago_libraries.json").read_text()):
     except (KeyError, ValueError):
         pass
 
+locations = {}
+for library in libraries:
+    key = (library["city"], *library["point"])
+    if key not in locations or "LEARNING CENTER" in locations[key]["name"] and "LEARNING CENTER" not in library["name"]:
+        locations[key] = library
+libraries = list(locations.values())
+
 assert tracts and libraries
 assert len({item["id"] for item in tracts}) == len(tracts)
 assert len({item["id"] for item in libraries}) == len(libraries)
