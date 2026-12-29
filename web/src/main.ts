@@ -7,7 +7,8 @@ type Row = {id:string; name:string; city:string; point:Point; population:number;
 type Library = {id:string; name:string; city:string; point:Point};
 type BlockCity = {total_population:number; qualifying_population:number[]; histogram_0_5km:number[]; populated_blocks:number};
 type BlockTract = {population:number; farther_population:number[]};
-type BlockSummary = {cities:Record<string,BlockCity>; tracts:Record<string,BlockTract>};
+type GridCell = {city:string; point:Point; population:number; farther_population:number[]};
+type BlockSummary = {cities:Record<string,BlockCity>; tracts:Record<string,BlockTract>; grid:GridCell[]};
 type Layers = {rows:Row[]; libraries:Library[]; nyc:FeatureCollection; chicago:FeatureCollection; blocks:BlockSummary};
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const cities = ['New York City', 'Chicago'];
@@ -18,7 +19,7 @@ const num = d3.format(',');
 async function load(): Promise<Layers> {
   const files = ['results.json', 'libraries.json', 'nyc_boundaries.geojson', 'chicago_boundaries.geojson', 'block_summary.json'];
   const values = await Promise.all(files.map(async file => {
-    const response = await fetch(`/data/${file}`);
+    const response = await fetch(`${import.meta.env.BASE_URL}data/${file}`);
     if (!response.ok) throw new Error(`Could not load ${file}`);
     return response.json();
   }));
@@ -30,7 +31,7 @@ function escapeHtml(value:string):string {
 }
 
 load().then(layers => {
-  app.innerHTML = `<header><div class="eyebrow">CIAO / PUBLIC DATA ATLAS</div><h1>How close is the nearest public library?</h1><p>Public-data proximity analysis for New York City and Chicago. Distances are straight-line estimates from 2020 Census reference points.</p></header><main><div class="controls"><nav aria-label="City selection"></nav><div class="threshold"><span>Distance cutoff</span><div role="group" aria-label="Distance cutoff"></div></div><div class="measure"><span>Measure</span><div role="group" aria-label="Measure"></div></div></div><section class="stats" aria-label="Summary"></section><p class="measure-note"></p><section class="panels"><div class="panel"><h2>Library proximity map</h2><p>Dots always show tract-point distance. Outlined squares mark libraries.</p><svg id="map" role="img" aria-label="Map of tract reference points and public libraries"></svg></div><div class="panel"><h2>Distance distribution</h2><p id="hist-note"></p><svg id="hist" role="img" aria-label="Histogram of library distance"></svg></div></section><section class="panel details"><h2>Farthest tract reference points</h2><div id="table"></div></section><footer>Sources: NYC Facilities Database, Chicago Public Library locations, US Census 2020 PL and tract Gazetteer, city boundaries. Analysis: great-circle distance. <a href="/report.md">Methods and limitations</a></footer></main>`;
+  app.innerHTML = `<header><div class="eyebrow">CIAO / PUBLIC DATA ATLAS</div><h1>How close is the nearest public library?</h1><p>Public-data proximity analysis for New York City and Chicago. Distances are straight-line estimates from 2020 Census reference points.</p></header><main><div class="controls"><nav aria-label="City selection"></nav><div class="threshold"><span>Distance cutoff</span><div role="group" aria-label="Distance cutoff"></div></div><div class="measure"><span>Measure</span><div role="group" aria-label="Measure"></div></div></div><section class="stats" aria-label="Summary"></section><p class="measure-note"></p><section class="panels"><div class="panel"><h2>Library proximity map</h2><p>Dots always show tract-point distance. Outlined squares mark libraries.</p><svg id="map" role="img" aria-label="Map of tract reference points and public libraries"></svg></div><div class="panel"><h2>Distance distribution</h2><p id="hist-note"></p><svg id="hist" role="img" aria-label="Histogram of library distance"></svg></div></section><section class="panel gap"><h2>Population gap map</h2><p id="gap-note"></p><svg id="gap-map" role="img" aria-label="Map of population in blocks beyond the selected distance cutoff"></svg></section><section class="panel details"><h2>Farthest tract reference points</h2><div id="table"></div></section><footer>Sources: NYC Facilities Database, Chicago Public Library locations, US Census 2020 PL and tract Gazetteer, city boundaries. Analysis: great-circle distance. <a href="${import.meta.env.BASE_URL}report.md">Methods and limitations</a></footer></main>`;
   let selectedCity = cities[0];
   let threshold = 1.2;
   let measure: 'tracts' | 'population' = 'population';
@@ -71,6 +72,24 @@ load().then(layers => {
     ['≤0.6','≤1.2','≤2.0','>2.0 km'].forEach((label,i)=>{legend.append('circle').attr('cx',i*105).attr('r',5).attr('fill',bands[i]);legend.append('text').attr('x',i*105+10).attr('y',4).text(label);});
     legend.append('rect').attr('x',480).attr('y',-5).attr('width',10).attr('height',10).attr('fill','#fff').attr('stroke','#20313d');
     legend.append('text').attr('x',496).attr('y',4).text('Library');
+
+    d3.select('#gap-note').text(`People in blocks farther than ${threshold.toFixed(1)} km, summed in 0.01° grid cells. Circle area represents population; cell centers do not locate residents.`);
+    const gap = d3.select<SVGSVGElement,unknown>('#gap-map').attr('viewBox','0 0 720 540');
+    gap.selectAll('*').remove();
+    gap.selectAll('path').data(boundaries.features).join('path').attr('d',feature=>path(feature)??'').attr('fill','#e6ecea').attr('stroke','#b4c3c1').attr('stroke-width',.8);
+    const radius = d3.scaleSqrt().domain([0,10000]).range([0,16]);
+    const cells = layers.blocks.grid.filter(cell=>cell.city === selectedCity && cell.farther_population[index]>0);
+    gap.selectAll('circle.cell').data(cells).join('circle').attr('class','cell')
+      .attr('cx',cell=>projection(cell.point)?.[0]??0).attr('cy',cell=>projection(cell.point)?.[1]??0)
+      .attr('r',cell=>radius(cell.farther_population[index])).attr('fill','#d55e00').attr('fill-opacity',.65)
+      .attr('stroke','#fff').attr('stroke-width',.6)
+      .append('title').text(cell=>`${num(cell.farther_population[index])} people in farther blocks; ${num(cell.population)} total in this grid cell`);
+    const gapLegend = gap.append('g').attr('transform','translate(35,505)');
+    [1000,5000,10000].forEach((value,i)=>{
+      gapLegend.append('circle').attr('cx',i*140+16).attr('cy',0).attr('r',radius(value)).attr('fill','#d55e00').attr('fill-opacity',.65);
+      gapLegend.append('text').attr('x',i*140+40).attr('y',4).text(num(value));
+    });
+    gapLegend.append('text').attr('x',470).attr('y',4).text('People farther than cutoff');
 
     const hist = d3.select<SVGSVGElement,unknown>('#hist').attr('viewBox','0 0 720 540');
     hist.selectAll('*').remove();

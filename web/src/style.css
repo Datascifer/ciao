@@ -74,6 +74,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d55e00; outline-offs
 svg { width: 100%; height: auto; background: #f2f5f4; }
 svg text { fill: #374b57; font: 12px Arial, sans-serif; }
 .details { margin-top: 18px; }
+.gap { margin-top: 18px; }
+#gap-map { display: block; max-width: 760px; margin: auto; }
 .details #table { overflow-x: auto; }
 
 table { width: 100%; min-width: 610px; border-collapse: collapse; font-size: .88rem; }

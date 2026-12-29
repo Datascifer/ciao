@@ -1,6 +1,6 @@
 # Ciao
 
-A public-data dashboard of **public library proximity** in New York City and Chicago. It compares straight-line distance from 2020 Census block and tract reference points to the nearest listed public library. The map shows city boundaries, tract points, and library locations; readers can choose a 0.6, 1.2, or 2.0 km cutoff and switch between block population and tract counts.
+A public-data dashboard of **public library proximity** in New York City and Chicago. It compares straight-line distance from 2020 Census block and tract reference points to the nearest listed public library. The maps show tract-point distances and population in farther blocks; readers can choose a 0.6, 1.2, or 2.0 km cutoff and switch between block population and tract counts.
 
 **Source status:** Chicago's portal exposes both Chicago datasets publicly but does not link a reuse license in their metadata. Their redistribution terms remain unverified; see [sources and terms](data/SOURCES.md) before reusing the archived inputs.
 
@@ -18,6 +18,8 @@ npm run dev
 
 The dashboard is served at `http://localhost:5173`. The build reads archived inputs from `data/raw`, checks IDs and coordinates, calculates Haversine distances in Rust, writes the report, and builds the TypeScript/D3 app. `scripts/fetch.py` downloads only missing source snapshots. To refresh a snapshot, remove its local file deliberately and rerun the build; update [source checksums](data/SOURCES.md) and review the source terms first.
 
+The static dashboard is deployed to [GitHub Pages](https://datascifer.github.io/ciao/) from `main`. The workflow builds from the archived processed results and regenerates the map layers; it does not refresh upstream data.
+
 For an independent aggregate check, install NumPy and SciPy and run `python3 scripts/verify.py` after the build. It recomputes nearest libraries with a spherical spatial tree and checks both cities' totals, cutoffs, and histograms against the Rust results.
 
 ## Figures
@@ -26,9 +28,11 @@ For an independent aggregate check, install NumPy and SciPy and run `python3 scr
 
 The figure compares the share of city population assigned to qualifying block points with the share of qualifying tract points. These are straight-line measures, not walking access. See the [NYC dashboard snapshot](docs/figures/nyc-dashboard.png), [Chicago dashboard snapshot](docs/figures/chicago-dashboard.png), or [vector figure](docs/figures/sensitivity.svg).
 
+Population gap snapshots: [New York City](docs/figures/nyc-gap-map.png) and [Chicago](docs/figures/chicago-gap-map.png).
+
 The dashboard uses labeled distance bands in the Okabe–Ito blue, sky blue, orange, and vermilion palette. The city comparison uses blue and vermilion; neutral boundaries and direct labels keep the measures legible without a continuous heat surface.
 
-A population gap map would require an explicit aggregation of block results and a separate legend. The existing map shows tract-point distance, while the farther-population table already identifies the largest tract totals. A blurred heat surface would overstate the location precision of Census reference points, so this release does not add one.
+The population gap map groups blocks beyond the selected cutoff in 0.01° grid cells. Vermilion circle area scales with the cell's farther population, and the citywide cell totals reconcile to the headline. Cell centers locate aggregates, not residents; the figure avoids a blurred heat surface that would suggest unsupported precision.
 
 Regenerate the figure with `python3 scripts/plot_sensitivity.py` (Matplotlib). With the dashboard running, regenerate both screenshots with `python3 scripts/capture_dashboard.py http://localhost:5173/` (Playwright and Chromium).
 
@@ -47,4 +51,4 @@ To regenerate the archived population extracts, download the New York and Illino
 
 ## Interpretation
 
-Chicago blocks use the Census city place code. Chicago tracts are selected when their reference point falls inside a published community area; NYC tracts use the five borough county codes. The map always displays tract-point distance, while population figures and the population histogram use block points. Block points still do not locate individual residents, and straight-line distance ignores barriers. A walking-access study would need a routable network and route checks.
+Chicago blocks use the Census city place code. Chicago tracts are selected when their reference point falls inside a published community area; NYC tracts use the five borough county codes. The proximity map displays tract-point distance; the gap map, population figures, and population histogram use block points. Block points still do not locate individual residents, and straight-line distance ignores barriers. A walking-access study would need a routable network and route checks.
