@@ -209,6 +209,8 @@ __marimo__/
 .rustup/
 .cargo/
 .npm/
+.mplconfig/
+.cache/
 analysis/target/
 web/node_modules/
 web/dist/

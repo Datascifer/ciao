@@ -16,6 +16,14 @@ npm run dev
 
 The dashboard is served at `http://localhost:5173`. The build reads archived inputs from `data/raw`, checks IDs and coordinates, calculates Haversine distances in Rust, writes the report, and builds the TypeScript/D3 app. `scripts/fetch.py` downloads only missing source snapshots. To refresh a snapshot, remove its local file deliberately and rerun the build; update [source checksums](data/SOURCES.md) and review the source terms first.
 
+## Figures
+
+![Sensitivity to distance cutoff and geographic unit](docs/figures/sensitivity.png)
+
+The figure compares the share of city population assigned to qualifying block points with the share of qualifying tract points. These are straight-line measures, not walking access. See the [NYC dashboard snapshot](docs/figures/nyc-dashboard.png), [Chicago dashboard snapshot](docs/figures/chicago-dashboard.png), or [vector figure](docs/figures/sensitivity.svg).
+
+Regenerate the figure with `python3 scripts/plot_sensitivity.py` (Matplotlib). With the dashboard running, regenerate both screenshots with `python3 scripts/capture_dashboard.py http://localhost:5173/` (Playwright and Chromium).
+
 ## Layout
 
 - `data/raw`: archived source snapshots, including bounded 2020 Census block and tract extracts; see [sources and terms](data/SOURCES.md).

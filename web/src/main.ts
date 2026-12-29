@@ -81,13 +81,13 @@ load().then(layers => {
     const y = d3.scaleLinear().domain([0,d3.max(bins,bin=>bin.value)??1]).nice().range([476,30]);
     hist.selectAll('rect').data(bins).join('rect').attr('x',bin=>x(bin.x0)+1).attr('y',bin=>y(bin.value)).attr('width',bin=>Math.max(0,x(bin.x1)-x(bin.x0)-2)).attr('height',bin=>476-y(bin.value)).attr('fill','#6e9b91');
     hist.append('g').attr('transform','translate(0,476)').call(d3.axisBottom(x).ticks(6).tickFormat(value=>`${value} km`));
-    hist.append('g').attr('transform','translate(58,0)').call(d3.axisLeft(y).ticks(5));
+    hist.append('g').attr('transform','translate(58,0)').call(d3.axisLeft(y).ticks(5).tickFormat(value=>measure === 'population' ? d3.format('~s')(Number(value)) : d3.format(',')(Number(value))));
     hist.append('line').attr('x1',x(threshold)).attr('x2',x(threshold)).attr('y1',30).attr('y2',476).attr('stroke','#263442').attr('stroke-dasharray','5 4');
     hist.append('text').attr('x',x(threshold)+8).attr('y',42).text(`${threshold.toFixed(1)} km`);
 
     if (measure === 'population') {
       const ranked = Object.entries(layers.blocks.tracts).filter(([id,tract])=>id.startsWith(selectedCity === 'Chicago' ? '17' : '36') && tract.farther_population[index]>0).sort((a,b)=>b[1].farther_population[index]-a[1].farther_population[index]).slice(0,10);
-      d3.select('.details h2').text('Most residents in farther blocks');
+      d3.select('.details h2').text('Population in farther blocks by tract');
       d3.select('#table').html(`<table><thead><tr><th>Tract</th><th>Population in farther blocks</th><th>Total tract population</th><th>Share farther</th></tr></thead><tbody>${ranked.map(([id,tract])=>`<tr><td data-label="Tract">${id}</td><td data-label="Farther blocks">${num(tract.farther_population[index])}</td><td data-label="Tract population">${num(tract.population)}</td><td data-label="Share farther">${fmt(tract.farther_population[index]/tract.population)}</td></tr>`).join('')}</tbody></table>`);
     } else {
       const ranked = data.slice().sort((a,b)=>b.nearest_km-a.nearest_km).slice(0,10);
