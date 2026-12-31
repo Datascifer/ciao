@@ -9,6 +9,7 @@ cargo test --manifest-path analysis/Cargo.toml
 cargo run --quiet --manifest-path analysis/Cargo.toml --bin ciao-analysis -- data/processed/input.json data/processed/results.json
 cargo run --quiet --manifest-path analysis/Cargo.toml --bin block_summary -- data/processed/input.json data/processed/block_summary.json
 python3 scripts/report.py
+python3 scripts/check_tables.py
 mkdir -p web/public/data
 cp data/processed/results.json web/public/data/results.json
 cp data/processed/block_summary.json web/public/data/block_summary.json

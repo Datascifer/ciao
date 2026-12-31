@@ -28,7 +28,7 @@ lines = [
     "This analysis measures straight-line distance from each 2020 Census **block reference point** to the nearest listed public library. Each block's population is assigned to that point. The measure is a finer proximity proxy than tract centroids, but it is **not walking access or the share of residents at a known address**.",
     "",
     "| City | Populated blocks | Libraries | Population in qualifying blocks (1.2 km) | Share of 2020 population | Tract-point share |",
-    "| --- | ---: | ---: | ---: | ---: | ---: |",
+    "| :--- | ---: | ---: | ---: | ---: | ---: |",
 ]
 for city in cities:
     city_tracts, near_tracts, total, near = metrics(city, 1.2)
@@ -46,12 +46,13 @@ lines += [
     f"The pipeline retained {quality['populated_blocks']:,} populated blocks and {quality['libraries']} library locations; {quality['zero_population_blocks']:,} zero-population blocks were omitted from distance calculations. Block populations reconcile exactly to the 2020 Census city counts: 8,804,190 for NYC and 2,746,388 for Chicago. No geocoding was needed.",
     "",
     f"For the map and tract comparison, {quality['tracts']:,} tract reference points were retained. Chicago tract selection excluded {quality['outside_chicago']} Cook County points outside community areas. Its selected tract population is 558 below the official Chicago city total, so block geography is used for the population headline.",
+    "",
     "The population gap map sums residents in blocks beyond each cutoff into 0.01° longitude-by-latitude cells. Symbols sit at cell centers and their area scales with the summed population; they do not show residence locations. Grid totals reconcile to the citywide farther population counts.",
     "",
     "## Sensitivity to distance cutoff and geography",
     "",
     "| City | Cutoff | Block population share | Tract population proxy | Tract-point share |",
-    "| --- | ---: | ---: | ---: | ---: | ---: |",
+    "| --- | ---: | ---: | ---: | ---: |",
 ]
 for city in cities:
     for cutoff in cutoffs:
