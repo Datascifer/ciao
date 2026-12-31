@@ -5,7 +5,7 @@
 This analysis measures straight-line distance from each 2020 Census **block reference point** to the nearest listed public library. Each block's population is assigned to that point. The measure is a finer proximity proxy than tract centroids, but it is **not walking access or the share of residents at a known address**.
 
 | City | Populated blocks | Libraries | Population in qualifying blocks (1.2 km) | Share of 2020 population | Tract-point share |
-| --- | ---: | ---: | ---: | ---: | ---: |
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | New York City | 30,696 | 223 | 8,226,720 | 93.4% | 90.9% |
 | Chicago | 33,801 | 82 | 1,955,220 | 71.2% | 68.2% |
 
@@ -23,7 +23,7 @@ The population gap map sums residents in blocks beyond each cutoff into 0.01° l
 ## Sensitivity to distance cutoff and geography
 
 | City | Cutoff | Block population share | Tract population proxy | Tract-point share |
-| --- | ---: | ---: | ---: | ---: | ---: |
+| --- | ---: | ---: | ---: | ---: |
 | New York City | 0.6 km | 50.5% | 47.8% | 43.1% |
 | New York City | 1.2 km | 93.4% | 93.2% | 90.9% |
 | New York City | 2.0 km | 99.0% | 98.9% | 98.4% |
