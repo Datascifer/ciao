@@ -36,19 +36,29 @@ main { max-width: 1230px; margin: auto; padding: 28px 24px 64px; }
 .threshold, .measure { display: flex; align-items: center; gap: 10px; }
 .threshold span, .measure span { color: #4e5e68; font-size: .8rem; }
 
+/* Interaction inspired by https://uiverse.io/Mhyar-nsi/tiny-wasp-99 */
 button {
+  --halo: 4px;
   padding: 10px 14px;
-  border: 1px solid #bfc8c9;
-  border-radius: 2px;
-  background: #fff;
-  color: #182633;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #e6f2f9;
+  color: #005885;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color .15s, border-color .15s, color .15s;
+  transition: box-shadow .24s ease-out, background-color .16s, color .16s;
 }
 
-button:hover { border-color: #0072b2; }
-button.active { background: #0072b2; border-color: #0072b2; color: #fff; }
+button.active { background: #0072b2; color: #fff; }
+@media (hover: hover) {
+  button:enabled:hover {
+    color: white;
+    background: #005885;
+    box-shadow: 0 0 0 var(--halo) rgb(0 114 178 / 22%);
+  }
+}
+button:enabled:active { background: #153e58; color: white; box-shadow: 0 0 0 2px rgb(0 114 178 / 28%); }
 .threshold button, .measure button { padding: 8px 10px; font-size: .85rem; }
 button:focus-visible, a:focus-visible { outline: 3px solid #d55e00; outline-offset: 3px; }
 
@@ -146,7 +156,8 @@ a { color: #005885; text-underline-offset: 2px; }
 
 .map-tools { display:flex; align-items:center; gap:5px; margin:14px 0 8px; font-size: .85rem; }
 .map-tools select { flex:1; min-width:0; margin-right:auto; font:inherit; color:#16344b; background:white; padding:0 6px; border:1px solid #bfc8c9; }
-.map-tools button, .map-tools select { height:38px; border-radius:2px; }
+.map-tools button, .map-tools select { height:38px; border-radius:7px; }
+.map-tools button { --halo: 3px; }
 .map-tools button { min-width:38px; padding:0 8px; }
 .map-tools button:not(:last-child) { font-size:1.25rem; }
 .map-tools output { width:3em; text-align:center; font-variant-numeric:tabular-nums; }
