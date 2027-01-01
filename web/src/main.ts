@@ -1,3 +1,4 @@
+import { navigation } from './navigation';
 import * as d3 from 'd3';
 import type { FeatureCollection } from 'geojson';
 import './style.css';
@@ -31,7 +32,7 @@ function escapeHtml(value:string):string {
 }
 
 load().then(layers => {
-  app.innerHTML = `<header><div class="eyebrow">CIAO / PUBLIC DATA ATLAS</div><h1>How close is the nearest public library?</h1><p>Public-data proximity analysis for New York City and Chicago. Distances are straight-line estimates from 2020 Census reference points.</p></header><main><div class="controls"><nav aria-label="City selection"></nav><div class="threshold"><span>Distance cutoff</span><div role="group" aria-label="Distance cutoff"></div></div><div class="measure"><span>Measure</span><div role="group" aria-label="Measure"></div></div></div><section class="stats" aria-label="Summary"></section><p class="measure-note"></p><section class="panels"><div class="panel"><h2>Library proximity map</h2><p>Dots show tract-point distance; squares mark libraries. Hover or tap a mark for details. Keyboard: Tab, then arrow keys.</p><svg id="map" role="group" aria-label="Map of tract reference points and public libraries"></svg><div class="map-key" aria-label="Distance bands and libraries"><span><i class="key-near"></i>≤0.6 km</span><span><i class="key-mid"></i>≤1.2 km</span><span><i class="key-far"></i>≤2.0 km</span><span><i class="key-out"></i>&gt;2.0 km</span><span><i class="key-library"></i>Library</span></div></div><div class="panel"><h2>Distance distribution</h2><p id="hist-note"></p><svg id="hist" role="img" aria-label="Histogram of library distance"></svg></div></section><section class="panel gap"><h2>Population gap map</h2><p id="gap-note"></p><svg id="gap-map" role="group" aria-label="Map of population in blocks beyond the selected distance cutoff"></svg><div class="gap-key" aria-label="Population circle sizes"><span><i class="bubble-one"></i>1,000</span><span><i class="bubble-five"></i>5,000</span><span><i class="bubble-ten"></i>10,000 people beyond cutoff</span></div></section><section class="panel details"><h2>Farthest tract reference points</h2><div id="table"></div></section><footer>Sources: NYC Facilities Database, Chicago Public Library locations, US Census 2020 PL and tract Gazetteer, city boundaries. Analysis: great-circle distance. <a href="${import.meta.env.BASE_URL}report.md">Methods and limitations</a></footer></main><div id="map-tooltip" role="tooltip" hidden></div>`;
+  app.innerHTML = `<header><div class="eyebrow">CIAO / PUBLIC DATA ATLAS</div><h1>How close is the nearest public library?</h1><p>Public-data proximity analysis for New York City and Chicago. Distances are straight-line estimates from 2020 Census reference points.</p></header><main><div class="controls"><nav aria-label="City selection"></nav><div class="threshold"><span>Distance cutoff</span><div role="group" aria-label="Distance cutoff"></div></div><div class="measure"><span>Measure</span><div role="group" aria-label="Measure"></div></div></div><section class="stats" aria-label="Summary"></section><p class="measure-note"></p><section class="panels"><div class="panel"><h2>Library proximity map</h2><p>Dots show tract-point distance; squares mark libraries. Hover or tap for details. Zoom and drag to explore. Tab and arrow keys move between marks.</p><svg id="map" role="group" aria-label="Map of tract reference points and public libraries"></svg><div class="map-key" aria-label="Distance bands and libraries"><span><i class="key-near"></i>≤0.6 km</span><span><i class="key-mid"></i>≤1.2 km</span><span><i class="key-far"></i>≤2.0 km</span><span><i class="key-out"></i>&gt;2.0 km</span><span><i class="key-library"></i>Library</span></div></div><div class="panel"><h2>Distance distribution</h2><p id="hist-note"></p><svg id="hist" role="img" aria-label="Histogram of library distance"></svg></div></section><section class="panel gap"><h2>Population gap map</h2><p id="gap-note"></p><svg id="gap-map" role="group" aria-label="Map of population in blocks beyond the selected distance cutoff"></svg><div class="gap-key" aria-label="Population circle sizes"><span><i class="bubble-one"></i>1,000</span><span><i class="bubble-five"></i>5,000</span><span><i class="bubble-ten"></i>10,000 people beyond cutoff</span></div></section><section class="panel details"><h2>Farthest tract reference points</h2><div id="table"></div></section><footer>Sources: NYC Facilities Database, Chicago Public Library locations, US Census 2020 PL and tract Gazetteer, city boundaries. Analysis: great-circle distance. <a href="${import.meta.env.BASE_URL}report.md">Methods and limitations</a></footer></main><div id="map-tooltip" role="tooltip" hidden></div>`;
   let selectedCity = cities[0];
   let threshold = 1.2;
   let measure: 'tracts' | 'population' = 'population';
@@ -74,22 +75,24 @@ load().then(layers => {
   function withTooltip<E extends SVGElement,D,P extends d3.BaseType>(
     marks:d3.Selection<E,D,P,unknown>, title:(datum:D)=>string, rows:(datum:D)=>[string,string][]
   ) {
-    const nodes = marks.nodes();
-    let active = nodes[0];
-    const activate = (node:E) => {active?.setAttribute('tabindex','-1'); node.setAttribute('tabindex','0'); active = node;};
+    const activate = (node:E) => {
+      node.parentElement?.querySelector('[tabindex="0"].'+node.getAttribute('class'))?.setAttribute('tabindex','-1');
+      node.setAttribute('tabindex','0');
+    };
     marks.attr('tabindex',(_,index)=>index===0 ? 0 : -1).attr('aria-label',datum=>`${title(datum)}. ${rows(datum).map(([key,value])=>`${key}: ${value}`).join('. ')}`)
       .on('pointerenter', (event:Event,datum) => {if (!pinned) showTooltip(event,title(datum),rows(datum));})
       .on('pointermove', (event:Event) => {if (!pinned) placeTooltip(event);})
       .on('pointerleave', () => {if (!pinned) tooltip.hidden = true;})
-      .on('focus', (event:Event,datum) => {activate(event.currentTarget as E); if (!pinned) showTooltip(event,title(datum),rows(datum));})
+      .on('focus', (event:Event,datum) => {activate(event.currentTarget as E); pinned=false; showTooltip(event,title(datum),rows(datum));})
       .on('blur', () => {if (!pinned) tooltip.hidden = true;})
       .on('keydown', (event:Event) => {
         const key = (event as KeyboardEvent).key;
         if (!['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'].includes(key)) return;
+        const nodes = marks.nodes().filter(node=>!node.hasAttribute('data-offscreen'));
         const current = nodes.indexOf(event.currentTarget as E);
         const next = key === 'Home' ? 0 : key === 'End' ? nodes.length-1 : Math.max(0,Math.min(nodes.length-1,current+(key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1)));
         event.preventDefault();
-        nodes[next].focus();
+        nodes[next]?.focus();
       })
       .on('click', (event:Event,datum) => {event.stopPropagation(); showTooltip(event,title(datum),rows(datum)); pinned = true;});
   }
@@ -119,23 +122,23 @@ load().then(layers => {
     const map = d3.select<SVGSVGElement,unknown>('#map').attr('viewBox',`0 0 ${width} ${height}`);
     map.selectAll('*').remove();
     const projection = d3.geoMercator().fitExtent([[20,20],[width-20,height-20]], boundaries);
-    const path = d3.geoPath(projection);
-    map.selectAll('path').data(boundaries.features).join('path').attr('d',feature=>path(feature)??'').attr('fill','#e6ecea').attr('stroke','#b4c3c1').attr('stroke-width',.8);
+    const {marks:mapLayer, restore:restoreMap} = navigation(map,boundaries,projection,selectedCity,hideTooltip);
     const bands = ['#0072b2','#56b4e9','#e69f00','#d55e00'];
     const color = (distance:number) => bands[distance <= 0.6 ? 0 : distance <= 1.2 ? 1 : distance <= 2 ? 2 : 3];
-    const tracts = map.selectAll<SVGCircleElement,Row>('circle.tract').data(data).join('circle').attr('class','tract').attr('cx',row=>projection(row.point)?.[0]??0).attr('cy',row=>projection(row.point)?.[1]??0).attr('r',3.8).attr('fill',row=>color(row.nearest_km)).attr('stroke','#fff').attr('stroke-width',.4).attr('opacity',.92);
+    const tracts = mapLayer.selectAll<SVGCircleElement,Row>('circle.tract').data(data).join('circle').attr('class','tract').attr('cx',row=>projection(row.point)?.[0]??0).attr('cy',row=>projection(row.point)?.[1]??0).attr('r',3.8).attr('fill',row=>color(row.nearest_km)).attr('stroke','#fff').attr('stroke-width',.4).attr('opacity',.92);
     withTooltip(tracts, row=>row.name, row=>[['Nearest library',row.nearest_library],['Straight-line distance',`${row.nearest_km.toFixed(2)} km`],['2020 tract population',num(row.population)]]);
-    const branches = map.selectAll<SVGRectElement,Library>('rect.library').data(libraries).join('rect').attr('class','library').attr('x',library=>(projection(library.point)?.[0]??0)-4).attr('y',library=>(projection(library.point)?.[1]??0)-4).attr('width',8).attr('height',8).attr('fill','#fff').attr('stroke','#20313d').attr('stroke-width',1.4);
+    const branches = mapLayer.selectAll<SVGRectElement,Library>('rect.library').data(libraries).join('rect').attr('class','library').attr('x',library=>(projection(library.point)?.[0]??0)-4).attr('y',library=>(projection(library.point)?.[1]??0)-4).attr('width',8).attr('height',8).attr('fill','#fff').attr('stroke','#20313d').attr('stroke-width',1.4);
     withTooltip(branches, library=>library.name, library=>[['Type','Listed public library'],['City',library.city]]);
-    d3.select('#gap-note').text(`People in blocks farther than ${threshold.toFixed(1)} km, summed in 0.01° grid cells. Circle area represents population; cell centers do not locate residents. Hover or tap a circle for details. Keyboard: Tab, then arrow keys.`);
+    d3.select('#gap-note').text(`People in blocks farther than ${threshold.toFixed(1)} km, summed in 0.01° grid cells. Circle area represents population; cell centers do not locate residents. Tap or hover for details.`);
     const gap = d3.select<SVGSVGElement,unknown>('#gap-map').attr('viewBox',`0 0 ${width} ${height}`);
     gap.selectAll('*').remove();
-    gap.selectAll('path').data(boundaries.features).join('path').attr('d',feature=>path(feature)??'').attr('fill','#e6ecea').attr('stroke','#b4c3c1').attr('stroke-width',.8);
+    const {marks:gapLayer, restore:restoreGap} = navigation(gap,boundaries,projection,selectedCity,hideTooltip);
     const radius = d3.scaleSqrt().domain([0,10000]).range([0,16]);
     const cells = layers.blocks.grid.filter(cell=>cell.city === selectedCity && cell.farther_population[index]>0);
-    const gapMarks = gap.selectAll<SVGCircleElement,GridCell>('circle.cell').data(cells).join('circle').attr('class','cell')
+    cells.sort((a,b)=>b.farther_population[index]-a.farther_population[index]);
+    const gapMarks = gapLayer.selectAll<SVGCircleElement,GridCell>('circle.cell').data(cells).join('circle').attr('class','cell')
       .attr('cx',cell=>projection(cell.point)?.[0]??0).attr('cy',cell=>projection(cell.point)?.[1]??0)
-      .attr('r',cell=>Math.max(1.5,radius(cell.farther_population[index]))).attr('fill','#d55e00').attr('fill-opacity',.72)
+      .attr('r',cell=>radius(cell.farther_population[index])).attr('fill','#d55e00').attr('fill-opacity',.72)
       .attr('stroke','#fff').attr('stroke-width',.7);
     withTooltip(gapMarks, ()=>'Population gap cell', cell=>[
       ['Beyond cutoff',num(cell.farther_population[index])],
@@ -143,6 +146,8 @@ load().then(layers => {
       ['Share beyond cutoff',fmt(cell.farther_population[index]/cell.population)],
       ['Area','0.01° grid cell; center is not a home location'],
     ]);
+    restoreMap();
+    restoreGap();
     const hist = d3.select<SVGSVGElement,unknown>('#hist').attr('viewBox','0 0 720 540');
     hist.selectAll('*').remove();
     const cap = Math.max(4, Math.ceil(d3.max(data,row=>row.nearest_km)??4), Math.ceil(cityBlocks.histogram_0_5km.length*.5));
@@ -169,4 +174,11 @@ load().then(layers => {
   }
   render();
   compactMap.addEventListener('change', render);
+  new ResizeObserver(([entry])=>{
+    const svg = entry.target as SVGSVGElement;
+    const scale = entry.contentRect.width/svg.viewBox.baseVal.width;
+    document.querySelectorAll<HTMLElement>('.gap-key i').forEach((dot,i)=>{
+      dot.style.width = dot.style.height = 32*Math.sqrt([.1,.5,1][i])*scale+'px';
+    });
+  }).observe(document.querySelector('#gap-map')!);
 }).catch(error => {app.textContent = `Dashboard data could not be loaded: ${error.message}`;});

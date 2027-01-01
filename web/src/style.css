@@ -143,3 +143,26 @@ a { color: #005885; text-underline-offset: 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) { button, svg .tract, svg .library, svg .cell { transition: none; } }
+
+.map-tools { display:flex; align-items:center; gap:5px; margin:14px 0 8px; font-size: .85rem; }
+.map-tools select { flex:1; min-width:0; margin-right:auto; font:inherit; color:#16344b; background:white; padding:0 6px; border:1px solid #bfc8c9; }
+.map-tools button, .map-tools select { height:38px; border-radius:2px; }
+.map-tools button { min-width:38px; padding:0 8px; }
+.map-tools button:not(:last-child) { font-size:1.25rem; }
+.map-tools output { width:3em; text-align:center; font-variant-numeric:tabular-nums; }
+.map-tools button:disabled { opacity:.4; cursor:default; }
+.gap .map-tools { max-width:760px; margin-inline:auto; }
+#map, #gap-map { display:block; background:#dfedf3; cursor:grab; overflow:hidden; }
+#map:active, #gap-map:active { cursor:grabbing; }
+.district, .selected-area { vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.district { fill:#faf9ef; stroke:#647e88; stroke-width:.9; }
+.district:hover { fill:#f5efd9; }
+.selected-area { fill:none; stroke:#143a54; stroke-width:2.2; pointer-events:none; }
+.place-labels { pointer-events:none; }
+.place-labels text { text-anchor:middle; dominant-baseline:middle; fill:#12334a; font-weight:700; stroke:white; stroke-width:3.5; stroke-linejoin:round; paint-order:stroke; }
+.tract, .library, .cell { transform-box:fill-box; transform-origin:center; transform:scale(var(--inverse)); }
+@media(max-width:600px) {
+  .panel { padding:14px; }
+  .map-tools { gap:3px; font-size:.78rem; }
+  .map-tools button { min-width:34px; padding:0 5px; }
+}

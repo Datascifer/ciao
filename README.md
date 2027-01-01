@@ -6,6 +6,8 @@ A public-data dashboard of **public library proximity** in New York City and Chi
 
 **Current result:** At 1.2 km, qualifying blocks contain 93.4% of NYC's and 71.2% of Chicago's 2020 population. By comparison, 90.9% and 68.2% of tract reference points qualify. These are **reference-point proximity measures**, not walking times or the share of residents at known addresses. Read [the report](REPORT.md) before interpreting the comparison.
 
+Choose a borough or Chicago community area on either map to outline it and zoom in. Use + and − to adjust the view, drag to pan, and Reset to return to the city. The maps zoom independently. Dashboard totals still cover the entire city.
+
 ## Run
 
 Requirements: Python 3.10+, Rust/Cargo, Node.js 20+, npm.
@@ -18,7 +20,7 @@ npm run dev
 
 The dashboard is served at `http://localhost:5173`. The build reads archived inputs from `data/raw`, checks IDs and coordinates, calculates Haversine distances in Rust, writes the report, and builds the TypeScript/D3 app. `scripts/fetch.py` downloads only missing source snapshots. To refresh a snapshot, remove its local file deliberately and rerun the build; update [source checksums](data/SOURCES.md) and review the source terms first.
 
-GitHub Pages is ready for deployment from `main`. In the repository's **Settings → Pages**, select **GitHub Actions** as the source; the workflow will then publish the dashboard at `https://datascifer.github.io/ciao/`. It builds from archived processed results and regenerates map layers without refreshing upstream data.
+[Open the live dashboard](https://datascifer.github.io/ciao/). GitHub Actions publishes changes from `main`. It builds from archived processed results and regenerates map layers without refreshing upstream data.
 
 For an independent aggregate check, install NumPy and SciPy and run `python3 scripts/verify.py` after the build. It recomputes nearest libraries with a spherical spatial tree and checks both cities' totals, cutoffs, and histograms against the Rust results.
 
@@ -29,6 +31,8 @@ For an independent aggregate check, install NumPy and SciPy and run `python3 scr
 The figure compares the share of city population assigned to qualifying block points with the share of qualifying tract points. These are straight-line measures, not walking access. See the [NYC dashboard snapshot](docs/figures/nyc-dashboard.png), [Chicago dashboard snapshot](docs/figures/chicago-dashboard.png), or [vector figure](docs/figures/sensitivity.svg).
 
 Population gap snapshots: [New York City](docs/figures/nyc-gap-map.png) and [Chicago](docs/figures/chicago-gap-map.png).
+
+Zoom examples include [Brooklyn](docs/figures/brooklyn.png) and [Hyde Park](docs/figures/hyde-park.png).
 
 Interaction examples: [library detail](docs/figures/nyc-map-detail.png) and [population gap detail](docs/figures/chicago-gap-detail.png).
 
