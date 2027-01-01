@@ -1,6 +1,6 @@
 # Ciao
 
-A public-data dashboard of **public library proximity** in New York City and Chicago. It compares straight-line distance from 2020 Census block and tract reference points to the nearest listed public library. The maps show tract-point distances and population in farther blocks; readers can choose a 0.6, 1.2, or 2.0 km cutoff and switch between block population and tract counts.
+A public-data dashboard of **public library proximity** in New York City and Chicago. It compares straight-line distance from 2020 Census block and tract reference points to the nearest listed public library. The maps show tract-point distances and population in farther blocks; readers can choose a 0.6, 1.2, or 2.0 km cutoff, switch between block population and tract counts, and inspect map marks by hover, focus, or tap.
 
 **Source status:** Chicago's portal exposes both Chicago datasets publicly but does not link a reuse license in their metadata. Their redistribution terms remain unverified; see [sources and terms](data/SOURCES.md) before reusing the archived inputs.
 
@@ -29,6 +29,8 @@ For an independent aggregate check, install NumPy and SciPy and run `python3 scr
 The figure compares the share of city population assigned to qualifying block points with the share of qualifying tract points. These are straight-line measures, not walking access. See the [NYC dashboard snapshot](docs/figures/nyc-dashboard.png), [Chicago dashboard snapshot](docs/figures/chicago-dashboard.png), or [vector figure](docs/figures/sensitivity.svg).
 
 Population gap snapshots: [New York City](docs/figures/nyc-gap-map.png) and [Chicago](docs/figures/chicago-gap-map.png).
+
+Interaction examples: [library detail](docs/figures/nyc-map-detail.png) and [population gap detail](docs/figures/chicago-gap-detail.png).
 
 The dashboard uses labeled distance bands in the Okabe–Ito blue, sky blue, orange, and vermilion palette. The city comparison uses blue and vermilion; neutral boundaries and direct labels keep the measures legible without a continuous heat surface.
 
